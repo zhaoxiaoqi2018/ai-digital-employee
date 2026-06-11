@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>从聊天机器人到数字员工 · AI 如何真正进入工作流</title>
+<!--
+  ============================================================================
+  从聊天机器人到数字员工 — AI 如何真正进入工作流
+  全公司技术分享 · 编辑印刷 / 瑞士网格风格
+  单文件 · 零依赖 · 固定 1920×1080 舞台等比缩放 · 键盘/点击翻页
+  叙事主线（15 环）以左侧「脊柱」贯穿始终
+  ============================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ---------- 设计令牌 ---------- */
+  :root{
+    --paper:    oklch(0.962 0.013 85);   /* 暖米白纸面 */
+    --paper-2:  oklch(0.928 0.016 83);   /* 略深面板 */
+    --paper-3:  oklch(0.900 0.018 82);
+    --ink:      oklch(0.235 0.014 60);   /* 暖墨黑（非纯黑）*/
+    --ink-soft: oklch(0.430 0.013 60);
+    --ink-faint:oklch(0.620 0.011 62);
+    --rule:     oklch(0.235 0.014 60 / 0.16);
+    --rule-2:   oklch(0.235 0.014 60 / 0.28);
+    --accent:   oklch(0.598 0.205 33);   /* 朱红，唯一重点色 */
+    --accent-d: oklch(0.500 0.190 31);
+    --surround: oklch(0.205 0.012 60);   /* 舞台外的暗场（letterbox）*/
+
+    --f-display: "Anton", "Noto Sans SC", sans-serif;  /* 拉丁大标题 */
+    --f-zh:      "Noto Sans SC", sans-serif;           /* 中文黑体 */
+    --f-serif:   "Noto Serif SC", serif;               /* 正文宋体 */
+    --f-mono:    "Archivo", "Noto Sans SC", sans-serif;/* 小标签/编号 */
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html,body{ height:100%; background:var(--surround); overflow:hidden; }
+  body{
+    font-family:var(--f-serif);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  /* ---------- 固定舞台 ---------- */
+  #stage{
+    position:absolute;
+    top:50%; left:50%;
+    width:1920px; height:1080px;
+    transform-origin:center center;
+    background:var(--paper);
+    overflow:hidden;
+    box-shadow:0 40px 120px -30px rgba(0,0,0,.6);
+  }
+  /* 纸面微噪点纹理（极淡），增添印刷质感 */
+  #stage::after{
+    content:""; position:absolute; inset:0; pointer-events:none; z-index:60;
+    background-image:radial-gradient(var(--ink) 0.5px, transparent 0.6px);
+    background-size:4px 4px; opacity:.035;
+  }
+
+  /* ---------- 持久画框（页眉/页脚/脊柱）---------- */
+  .frame{ position:absolute; inset:0; z-index:40; pointer-events:none; }
+
+  .frame .top{
+    position:absolute; top:0; left:0; right:0; height:88px;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 90px;
+    border-bottom:1px solid var(--rule);
+  }
+  .frame .mark{
+    font-family:var(--f-mono); font-weight:700; font-size:18px;
+    letter-spacing:.22em; text-transform:uppercase; color:var(--ink);
+  }
+  .frame .mark b{ color:var(--accent); }
+  .frame .kicker{
+    font-family:var(--f-mono); font-weight:600; font-size:16px;
+    letter-spacing:.26em; text-transform:uppercase; color:var(--ink-soft);
+  }
+
+  .frame .bottom{
+    position:absolute; bottom:0; left:0; right:0; height:74px;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 90px;
+    border-top:1px solid var(--rule);
+  }
+  .frame .foot-l{
+    font-family:var(--f-mono); font-weight:600; font-size:15px;
+    letter-spacing:.2em; text-transform:uppercase; color:var(--ink-faint);
+  }
+  .frame .foot-r{
+    font-family:var(--f-mono); font-weight:700; font-size:16px;
+    letter-spacing:.18em; color:var(--ink-soft);
+  }
+  .frame .foot-r .cur{ color:var(--accent); }
+  .frame .hint{
+    font-family:var(--f-mono); font-weight:500; font-size:13px;
+    letter-spacing:.2em; text-transform:uppercase; color:var(--ink-faint);
+    transition:opacity .6s ease;
+  }
+
+  /* 进度条 */
+  .frame .progress{
+    position:absolute; left:0; bottom:0; height:3px; width:0%;
+    background:var(--accent); transition:width .5s cubic-bezier(.2,.7,.2,1);
+    z-index:50;
+  }
+
+  /* 左侧脊柱：核心主线 15 环 */
+  .spine{
+    position:absolute; left:0; top:88px; bottom:74px; width:118px;
+    border-right:1px solid var(--rule);
+    display:flex; flex-direction:column; justify-content:center;
+    gap:0; padding:24px 0 24px 0;
+    opacity:0; transition:opacity .5s ease;
+  }
+  .spine.show{ opacity:1; }
+  .spine .tick{
+    flex:1; display:flex; align-items:center; gap:12px;
+    padding-left:30px; position:relative;
+  }
+  .spine .tick .dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--ink-faint); flex:none; transition:all .4s ease;
+  }
+  .spine .tick .n{
+    font-family:var(--f-mono); font-weight:600; font-size:12px;
+    color:var(--ink-faint); letter-spacing:.05em; transition:all .4s ease;
+  }
+  .spine .tick.on .dot{ background:var(--ink-soft); }
+  .spine .tick.on .n{ color:var(--ink-soft); }
+  .spine .tick.cur .dot{
+    background:var(--accent); width:11px; height:11px;
+    box-shadow:0 0 0 4px oklch(0.598 0.205 33 / .18);
+  }
+  .spine .tick.cur .n{ color:var(--accent); font-weight:700; font-size:14px; }
+  /* 连接脊柱的竖线 */
+  .spine::before{
+    content:""; position:absolute; left:33px; top:34px; bottom:34px;
+    width:1px; background:var(--rule-2);
+  }
+
+  /* ---------- 幻灯片通用 ---------- */
+  .slide{
+    position:absolute; inset:0;
+    padding:88px 90px 74px 90px;
+    opacity:0; visibility:hidden;
+    transition:opacity .45s ease, visibility .45s ease;
+    z-index:10;
+  }
+  .slide.active{ opacity:1; visibility:visible; z-index:20; }
+  /* 概念/分隔页：内容让出左侧脊柱宽度 */
+  .slide.has-spine{ padding-left:208px; }
+
+  /* 入场逐项揭示 */
+  .reveal{ opacity:0; transform:translateY(20px); }
+  .slide.active .reveal{
+    opacity:1; transform:none;
+    transition:opacity .7s cubic-bezier(.2,.7,.15,1), transform .7s cubic-bezier(.2,.7,.15,1);
+  }
+
+  /* ====================== 封面 ====================== */
+  .cover{ display:flex; flex-direction:column; }
+  .cover .eyebrow{
+    font-family:var(--f-mono); font-weight:700; font-size:20px;
+    letter-spacing:.34em; text-transform:uppercase; color:var(--accent);
+    margin-top:36px;
+  }
+  .cover .big{
+    font-family:var(--f-zh); font-weight:900; color:var(--ink);
+    font-size:172px; line-height:.98; letter-spacing:-.01em;
+    margin-top:auto;
+  }
+  .cover .big .em{ color:var(--accent); }
+  .cover .sub{
+    font-family:var(--f-serif); font-weight:500; color:var(--ink-soft);
+    font-size:46px; margin-top:34px; letter-spacing:.02em;
+  }
+  .cover .chain{
+    margin-top:auto; padding-top:40px; border-top:1px solid var(--rule-2);
+    display:flex; align-items:baseline; justify-content:space-between;
+  }
+  .cover .chain .line{
+    font-family:var(--f-mono); font-weight:600; font-size:18px;
+    letter-spacing:.06em; color:var(--ink-faint);
+  }
+  .cover .chain .line b{ color:var(--ink); }
+  .cover .chain .meta{
+    font-family:var(--f-mono); font-weight:700; font-size:18px;
+    letter-spacing:.2em; color:var(--ink-soft);
+  }
+
+  /* ====================== 目录 / 主线总览 ====================== */
+  .map{ display:flex; flex-direction:column; justify-content:center; }
+  .map .head{ display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:30px; }
+  .map .head .zh{ font-family:var(--f-zh); font-weight:900; font-size:84px; line-height:1; }
+  .map .head .en{
+    font-family:var(--f-mono); font-weight:700; font-size:20px; letter-spacing:.3em;
+    text-transform:uppercase; color:var(--accent); padding-bottom:14px;
+  }
+  .map .grid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:0 64px;
+    border-top:2px solid var(--ink);
+  }
+  .map .col{ display:flex; flex-direction:column; }
+  .map .act-h{
+    font-family:var(--f-mono); font-weight:700; font-size:15px; letter-spacing:.22em;
+    text-transform:uppercase; color:var(--accent); padding:22px 0 12px;
+  }
+  .map .item{
+    display:flex; align-items:baseline; gap:16px;
+    padding:11px 0; border-bottom:1px solid var(--rule);
+  }
+  .map .item .num{
+    font-family:var(--f-mono); font-weight:700; font-size:15px;
+    color:var(--ink-faint); width:26px; flex:none;
+  }
+  .map .item .en2{ font-family:var(--f-zh); font-weight:700; font-size:24px; color:var(--ink); }
+  .map .item .zh2{ font-family:var(--f-serif); font-size:18px; color:var(--ink-soft); margin-left:auto; }
+
+  /* ====================== 章节分隔 ====================== */
+  .divider{ display:flex; flex-direction:column; justify-content:center; }
+  .divider .roman{
+    font-family:var(--f-display); font-size:300px; line-height:.8;
+    color:var(--accent); letter-spacing:0;
+  }
+  .divider .d-en{
+    font-family:var(--f-mono); font-weight:700; font-size:24px; letter-spacing:.34em;
+    text-transform:uppercase; color:var(--ink-faint); margin-top:24px;
+  }
+  .divider .d-zh{
+    font-family:var(--f-zh); font-weight:900; font-size:96px; margin-top:8px; line-height:1;
+  }
+  .divider .d-desc{
+    font-family:var(--f-serif); font-size:32px; color:var(--ink-soft);
+    margin-top:28px; max-width:1040px; line-height:1.5;
+  }
+  .divider .d-steps{
+    margin-top:46px; display:flex; gap:14px; flex-wrap:wrap;
+  }
+  .divider .d-steps span{
+    font-family:var(--f-mono); font-weight:600; font-size:18px;
+    padding:10px 20px; border:1px solid var(--rule-2); color:var(--ink-soft);
+    letter-spacing:.04em;
+  }
+  .divider .d-steps span.k{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
+
+  /* ====================== 概念页 ====================== */
+  /* 2×2 网格：上排=标题/图版，下排=工具/注释（同一条横线顶对齐）*/
+  .concept{
+    display:grid; grid-template-columns:40% 60%;
+    grid-template-rows:1fr auto; column-gap:0; row-gap:0;
+  }
+  .concept .c-head{
+    grid-column:1; grid-row:1; min-height:0;
+    padding-right:54px; border-right:1px solid var(--rule);
+    display:flex; flex-direction:column;
+  }
+  .concept .idx{
+    font-family:var(--f-mono); font-weight:700; font-size:21px;
+    letter-spacing:.1em; color:var(--accent); margin-top:4px;
+  }
+  .concept .latin{
+    font-family:var(--f-display); font-weight:400;
+    font-size:108px; line-height:.92; color:var(--ink);
+    margin-top:16px; letter-spacing:.005em; text-transform:uppercase;
+    word-break:break-word;
+  }
+  .concept .latin.sm{ font-size:76px; }
+  .concept .zh{
+    font-family:var(--f-zh); font-weight:700; font-size:40px;
+    color:var(--ink-soft); margin-top:14px; letter-spacing:.04em;
+  }
+  /* 解释小字：紧随标题之下 */
+  .concept .lead{
+    font-family:var(--f-serif); font-weight:500; font-size:21px;
+    line-height:1.55; color:var(--ink-soft); margin-top:20px;
+    padding-top:20px; border-top:2px solid var(--ink);
+  }
+  .concept .lead .hl{
+    background:linear-gradient(transparent 62%, oklch(0.598 0.205 33 / .25) 62%);
+    padding:0 2px; color:var(--ink);
+  }
+  /* 工具区：下排左格，与右侧「痛点」横线顶对齐 */
+  .concept .tool{
+    grid-column:1; grid-row:2;
+    padding-right:54px; border-right:1px solid var(--rule);
+    padding-top:26px; border-top:2px solid var(--ink);
+  }
+  .concept .tool .tool-h{
+    font-family:var(--f-mono); font-weight:700; font-size:18px;
+    letter-spacing:.24em; color:var(--accent); margin-bottom:14px;
+  }
+  /* 工具说明：沿用「痛点」说明的字体 */
+  .concept .tool .tool-list{
+    font-family:var(--f-serif); font-weight:400; font-size:22px;
+    line-height:1.55; color:var(--ink);
+  }
+  .concept .tool .tool-list.none{
+    font-family:var(--f-mono); font-size:26px; color:var(--ink-faint);
+  }
+
+  /* 示意图区：上排右格 */
+  .concept .figure{
+    grid-column:2; grid-row:1; min-height:0;
+    padding-left:64px;
+    display:flex; align-items:center; justify-content:center;
+    padding-top:14px; padding-bottom:30px;
+  }
+  /* 三条注释（悬挂标签，非卡片）：下排右格 */
+  .concept .notes{
+    grid-column:2; grid-row:2;
+    padding-left:64px; border-top:2px solid var(--ink);
+  }
+  .notes .row{
+    display:grid; grid-template-columns:128px 1fr; gap:28px;
+    padding:22px 0; border-bottom:1px solid var(--rule); align-items:baseline;
+  }
+  .notes .row:last-child{ border-bottom:none; }
+  .notes dt{
+    font-family:var(--f-mono); font-weight:700; font-size:15px;
+    letter-spacing:.2em; text-transform:uppercase; color:var(--accent);
+  }
+  .notes dd{
+    font-family:var(--f-serif); font-size:25px; line-height:1.5; color:var(--ink);
+  }
+
+  /* ---------- 示意图基础元件 ---------- */
+  .fig{ width:100%; }
+  .fig-cap{
+    font-family:var(--f-mono); font-weight:600; font-size:15px; letter-spacing:.12em;
+    color:var(--ink-faint); text-transform:uppercase; text-align:center; margin-top:22px;
+  }
+  .node{
+    font-family:var(--f-zh); font-weight:700; font-size:22px; color:var(--ink);
+    border:1.5px solid var(--ink); padding:16px 22px; background:var(--paper);
+    display:inline-flex; align-items:center; justify-content:center; text-align:center;
+    line-height:1.3;
+  }
+  .node.solid{ background:var(--ink); color:var(--paper); }
+  .node.acc{ border-color:var(--accent); color:var(--accent); }
+  .node.acc.solid{ background:var(--accent); color:var(--paper); border-color:var(--accent); }
+  .node.ghost{ border-style:dashed; color:var(--ink-faint); border-color:var(--rule-2); }
+  .node.sm{ font-size:18px; padding:11px 16px; }
+  .arr{ font-family:var(--f-mono); font-weight:700; font-size:30px; color:var(--accent); flex:none; }
+  .frow{ display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap; }
+  .fcol{ display:flex; flex-direction:column; align-items:center; gap:18px; }
+
+  /* chips for token demo */
+  .chip{
+    font-family:var(--f-zh); font-weight:700; font-size:40px;
+    width:84px; height:84px; border:1.5px solid var(--ink);
+    display:flex; align-items:center; justify-content:center; background:var(--paper);
+  }
+
+  /* ---------- 实例媒体「图版」(image / video) ---------- */
+  .plates{ display:flex; align-items:center; justify-content:center; gap:28px; max-width:100%; max-height:100%; }
+  .plate{
+    display:inline-flex; flex-direction:column; min-height:0;
+    border:1.5px solid var(--ink); background:var(--paper);
+    box-shadow:7px 7px 0 oklch(0.235 0.014 60 / 0.14);
+    max-width:100%;
+  }
+  .plate .pbox{
+    background:var(--ink); line-height:0; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .plate .pm{ display:block; max-width:100%; object-fit:contain; }
+  .plate .pcap{
+    flex:none; display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:12px 18px; border-top:1.5px solid var(--ink);
+  }
+  .plate .ptag{
+    font-family:var(--f-mono); font-weight:700; font-size:13px; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--accent); flex:none;
+  }
+  .plate .pttl{ font-family:var(--f-zh); font-weight:500; font-size:18px; color:var(--ink-soft); text-align:right; }
+  /* 单个图版：限制媒体高度，让图版贴合内容 */
+  .plates.single .pm{ max-width:940px; max-height:540px; }
+  /* 双图版（Skill）：并排缩小 */
+  .plates.multi{ align-items:stretch; }
+  .plates.multi .plate{ flex:0 1 auto; }
+  .plates.multi .pm{ max-width:452px; max-height:360px; }
+  .plates.multi .pttl{ font-size:16px; }
+
+  /* ---------- Token 拆分动画 ---------- */
+  .tokfig{ display:flex; flex-direction:column; align-items:center; gap:34px; }
+  .tok-src{
+    position:relative; font-family:var(--f-zh); font-weight:700; font-size:60px;
+    letter-spacing:.14em; color:var(--ink); padding:6px 10px;
+  }
+  .tok-src::after{
+    content:""; position:absolute; top:-4px; bottom:-4px; width:6px; background:var(--accent);
+    left:0; opacity:.8; animation:tokSweep 3.4s cubic-bezier(.65,0,.35,1) infinite;
+  }
+  @keyframes tokSweep{ 0%{left:-1%;opacity:0} 6%{opacity:.85} 64%{left:100%;opacity:.85} 70%{left:100%;opacity:0} 100%{left:100%;opacity:0} }
+  .tok-split{ display:flex; align-items:center; gap:14px; }
+  .tok-split .chip{ width:96px; height:96px; font-size:42px; opacity:0; animation:tokIn 3.4s ease infinite; }
+  @keyframes tokIn{
+    0%{opacity:0; transform:translateY(14px) scale(.94)}
+    14%{opacity:1; transform:none}
+    78%{opacity:1; transform:none}
+    90%{opacity:0; transform:translateY(-10px)}
+    100%{opacity:0}
+  }
+  .tok-split .tcut{ width:1.5px; height:40px; background:var(--rule-2); }
+
+  /* embedding scatter */
+  .scatter{ position:relative; width:420px; height:300px; border:1px solid var(--rule-2); }
+  .scatter .d{ position:absolute; width:14px; height:14px; border-radius:50%; background:var(--ink-faint); }
+  .scatter .d.a{ background:var(--accent); }
+  .scatter .ring{
+    position:absolute; border:1.5px dashed var(--accent); border-radius:50%;
+    width:120px; height:96px;
+  }
+
+  /* mcp hub */
+  .hub{ position:relative; width:480px; height:300px; }
+  .hub .core{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    z-index:2; background:var(--accent); color:var(--paper); border-color:var(--accent);
+  }
+  .hub .leaf{ position:absolute; }
+  .hub svg{ position:absolute; inset:0; width:100%; height:100%; }
+  .hub svg line{ stroke:var(--rule-2); stroke-width:1.5; }
+
+  /* agent loop */
+  .loop{ position:relative; width:380px; height:300px; }
+  .loop .n{ position:absolute; transform:translate(-50%,-50%); }
+  .loop svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .loop svg path{ fill:none; stroke:var(--accent); stroke-width:2; }
+
+  /* window (context eng) */
+  .win{ width:440px; border:1.5px solid var(--ink); background:var(--paper); }
+  .win .bar{ height:30px; border-bottom:1.5px solid var(--ink); display:flex; align-items:center; padding:0 12px; gap:8px; }
+  .win .bar i{ width:9px; height:9px; border-radius:50%; background:var(--ink-faint); display:block; }
+  .win .body{ padding:18px; display:flex; flex-direction:column; gap:10px; }
+  .win .ln{ font-family:var(--f-zh); font-weight:500; font-size:19px; padding:9px 14px; border:1px solid var(--ink); }
+  .win .ln.keep{ border-color:var(--accent); color:var(--accent); font-weight:700; }
+  .win .ln.drop{ color:var(--ink-faint); border-color:var(--rule-2); border-style:dashed; text-decoration:line-through; }
+
+  /* screen (computer use) */
+  .screen{ position:relative; width:420px; height:264px; border:1.5px solid var(--ink); background:var(--paper-2); }
+  .screen .topbar{ height:26px; background:var(--ink); }
+  .screen .win2{ position:absolute; left:40px; top:60px; width:170px; height:120px; border:1.5px solid var(--ink); background:var(--paper); }
+  .screen .win3{ position:absolute; left:150px; top:110px; width:200px; height:120px; border:1.5px solid var(--accent); background:var(--paper); }
+  .screen .cursor{ position:absolute; left:300px; top:150px; font-size:34px; color:var(--accent); }
+  .screen .stand{ position:absolute; bottom:-22px; left:50%; transform:translateX(-50%); width:120px; height:18px; background:var(--ink); }
+
+  /* package (skill) */
+  .pkg{ width:380px; border:1.5px solid var(--ink); background:var(--paper); }
+  .pkg .lid{ background:var(--ink); color:var(--paper); font-family:var(--f-mono); font-weight:700; font-size:16px; letter-spacing:.2em; padding:12px 18px; text-transform:uppercase; }
+  .pkg .it{ font-family:var(--f-zh); font-weight:500; font-size:21px; padding:15px 18px; border-bottom:1px solid var(--rule); display:flex; gap:14px; align-items:center; }
+  .pkg .it:last-child{ border-bottom:none; }
+  .pkg .it b{ color:var(--accent); font-family:var(--f-mono); font-size:15px; }
+
+  /* harness wrap */
+  .harness{ position:relative; padding:64px; }
+  .harness .ringbox{ position:absolute; inset:0; border:1.5px dashed var(--accent); }
+  .harness .tag{ position:absolute; top:-14px; left:30px; background:var(--paper); padding:0 12px; font-family:var(--f-mono); font-weight:700; font-size:14px; letter-spacing:.16em; color:var(--accent); text-transform:uppercase; }
+  .harness .bits{ position:absolute; inset:0; pointer-events:none; }
+  .harness .bit{ position:absolute; font-family:var(--f-mono); font-weight:600; font-size:14px; color:var(--ink-soft); background:var(--paper); padding:4px 10px; border:1px solid var(--rule-2); }
+
+  /* pipeline (workflow) — 输入→记忆→思考→生产→管控 流式节点 */
+  .pipe{ display:flex; align-items:stretch; gap:14px; width:100%; }
+  .pipe .stp{
+    flex:1; border:1.5px solid var(--ink); padding:20px 12px 22px;
+    text-align:center; position:relative; background:var(--paper);
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    overflow:hidden;
+  }
+  .pipe .stp .lbl{
+    font-family:var(--f-zh); font-weight:900; font-size:26px; color:var(--ink);
+    letter-spacing:.06em;
+  }
+  .pipe .stp .trm{
+    font-family:var(--f-mono); font-weight:600; font-size:15px; letter-spacing:.04em;
+    color:var(--ink-soft); line-height:1.3;
+  }
+  /* 节点之间的连接箭头 */
+  .pipe .stp::after{
+    content:"→"; position:absolute; right:-14px; top:50%; transform:translate(40%,-50%);
+    font-family:var(--f-mono); font-weight:700; font-size:22px; color:var(--accent); z-index:3;
+  }
+  .pipe .stp:last-child::after{ content:none; }
+  /* 流式输出：一道高亮沿管线扫过 */
+  .pipe .stp::before{
+    content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+    background:linear-gradient(90deg, transparent, oklch(0.598 0.205 33 / .18), transparent);
+    transform:translateX(-120%);
+    animation:pipeFlow 4.2s linear infinite;
+  }
+  .pipe .stp:nth-child(1)::before{ animation-delay:0s; }
+  .pipe .stp:nth-child(2)::before{ animation-delay:.34s; }
+  .pipe .stp:nth-child(3)::before{ animation-delay:.68s; }
+  .pipe .stp:nth-child(4)::before{ animation-delay:1.02s; }
+  .pipe .stp:nth-child(5)::before{ animation:none; }
+  .pipe .stp > *{ position:relative; z-index:2; }
+  @keyframes pipeFlow{
+    0%{ transform:translateX(-120%); } 28%{ transform:translateX(120%); }
+    100%{ transform:translateX(120%); }
+  }
+  /* 末节点置灰：尚未达成 */
+  .pipe .stp.off{ border-style:dashed; border-color:var(--rule-2); background:var(--paper-2); }
+  .pipe .stp.off .lbl{ color:var(--ink-faint); }
+  .pipe .stp.off .trm{ color:var(--ink-faint); }
+  .pipe .stp.off .trm .soon{ display:block; font-size:12px; letter-spacing:.18em; color:var(--ink-faint); margin-top:4px; }
+
+  /* converge (workspace) */
+  .conv{ position:relative; width:480px; height:300px; display:flex; align-items:center; justify-content:center; }
+  .conv svg{ position:absolute; inset:0; width:100%; height:100%; }
+  .conv svg line{ stroke:var(--rule-2); stroke-width:1.5; }
+  .conv .seat{ z-index:2; background:var(--accent); color:var(--paper); border-color:var(--accent); font-size:24px; padding:26px 30px; }
+
+  /* ====================== 案例 / 展示页 ====================== */
+  .case{ display:flex; flex-direction:column; }
+  .case .case-head{ border-bottom:2px solid var(--ink); padding-bottom:26px; }
+  .case .ck{
+    font-family:var(--f-mono); font-weight:700; font-size:18px;
+    letter-spacing:.26em; text-transform:uppercase; color:var(--accent);
+  }
+  .case .case-title{
+    font-family:var(--f-display); font-weight:400; font-size:104px; line-height:.96;
+    color:var(--ink); margin-top:14px; letter-spacing:.01em; text-transform:uppercase;
+  }
+  .case .case-sub{
+    font-family:var(--f-serif); font-weight:500; font-size:26px; color:var(--ink-soft);
+    margin-top:18px; letter-spacing:.02em;
+  }
+  .case .case-stage{
+    flex:1; min-height:0; display:flex; align-items:center; justify-content:center;
+    padding-top:40px;
+  }
+  .case .case-empty{
+    border:1.5px dashed var(--rule-2); background:var(--paper-2);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+  }
+  .case .plates.single .case-empty{ width:980px; height:500px; }
+  .case .plates.multi  .case-empty{ width:700px; height:520px; }
+  /* 案例页媒体尺寸：单图占满、双图各半（5:5）*/
+  .case .plates.single .pm{ max-width:980px; max-height:560px; }
+  .case .plates.multi  .pm{ max-width:700px; max-height:520px; }
+  .case .case-empty .soon-ic{ font-family:var(--f-mono); font-weight:700; font-size:52px; color:var(--ink-faint); opacity:.45; }
+  .case .case-empty .soon-tx{
+    font-family:var(--f-mono); font-weight:600; font-size:15px; letter-spacing:.24em;
+    text-transform:uppercase; color:var(--ink-faint);
+  }
+
+  /* ====================== 收尾 ====================== */
+  .closing{ display:flex; flex-direction:column; }
+  /* 上排：左文案 / 右上动画 */
+  .closing .c-top{
+    display:flex; flex-direction:column; align-items:center;
+    margin-top:26px;
+  }
+  .closing .c-copy{ display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .closing .ce{ font-family:var(--f-mono); font-weight:700; font-size:20px; letter-spacing:.32em; text-transform:uppercase; color:var(--accent); }
+  .closing .q{
+    font-family:var(--f-zh); font-weight:900; font-size:58px; line-height:1.16;
+    margin-top:26px; letter-spacing:-.005em;
+  }
+  .closing .q .em{ color:var(--accent); }
+  .closing .takes{ margin-top:46px; display:grid; grid-template-columns:repeat(3,1fr); gap:0; border-top:2px solid var(--ink); }
+  .closing .take{ padding:30px 36px 8px 0; border-right:1px solid var(--rule); }
+  .closing .take:last-child{ border-right:none; padding-right:0; }
+  .closing .take .tn{ font-family:var(--f-mono); font-weight:700; font-size:30px; color:var(--accent); }
+  .closing .take .tt{ font-family:var(--f-zh); font-weight:700; font-size:27px; margin-top:14px; }
+  .closing .take .td{ font-family:var(--f-serif); font-size:20px; color:var(--ink-soft); margin-top:10px; line-height:1.5; }
+  .closing .end{ margin-top:auto; padding-top:36px; border-top:1px solid var(--rule-2); display:flex; justify-content:space-between; align-items:baseline; }
+  .closing .end .ty{ font-family:var(--f-zh); font-weight:900; font-size:40px; }
+  .closing .end .mini{ font-family:var(--f-mono); font-weight:600; font-size:16px; color:var(--ink-faint); letter-spacing:.06em; }
+
+  /* 收尾：所有词汇聚合，凝成「数字员工」（置于右上区域）*/
+  .closing .merge{
+    position:relative; align-self:center; justify-self:center; width:100%;
+    height:430px; display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  .closing .merge .terms{ position:absolute; inset:0; }
+  .closing .merge .term{
+    position:absolute; left:50%; top:50%; white-space:nowrap;
+    font-family:var(--f-mono); font-weight:700; font-size:22px;
+    letter-spacing:.04em; color:var(--ink-soft);
+    transform:translate(-50%,-50%) translate(var(--x),var(--y)) scale(1);
+    opacity:0; animation:termMerge 7s cubic-bezier(.55,0,.2,1) infinite;
+    animation-delay:var(--d,0s);
+  }
+  @keyframes termMerge{
+    0%   { opacity:0; transform:translate(-50%,-50%) translate(var(--x),var(--y)) scale(.9); }
+    9%   { opacity:1; transform:translate(-50%,-50%) translate(var(--x),var(--y)) scale(1); }
+    52%  { opacity:1; color:var(--ink-soft); transform:translate(-50%,-50%) translate(var(--x),var(--y)) scale(1); }
+    70%  { opacity:.9; color:var(--accent); }
+    78%  { opacity:0; transform:translate(-50%,-50%) translate(0,0) scale(.15); }
+    100% { opacity:0; transform:translate(-50%,-50%) translate(0,0) scale(.15); }
+  }
+  .closing .merge .result{
+    position:relative; z-index:2; text-align:center;
+    font-family:var(--f-zh); font-weight:900; font-size:84px; letter-spacing:.04em;
+    line-height:1; color:var(--ink); opacity:0;
+    animation:resultForm 7s cubic-bezier(.3,0,.2,1) infinite;
+  }
+  .closing .merge .result .em{ color:var(--accent); }
+  .closing .merge .result .rsub{
+    display:block; font-family:var(--f-mono); font-weight:600; font-size:17px;
+    letter-spacing:.3em; color:var(--ink-faint); margin-top:18px; text-transform:uppercase;
+  }
+  @keyframes resultForm{
+    0%,56% { opacity:0; transform:scale(.55); filter:blur(8px); }
+    74%    { opacity:1; transform:scale(1.07); filter:blur(0); }
+    84%    { transform:scale(1); }
+    95%    { opacity:1; transform:scale(1); filter:blur(0); }
+    100%   { opacity:0; transform:scale(1); filter:blur(2px); }
+  }
+  /* 静帧 / 减少动态：直接呈现最终词 */
+  body.still .closing .merge .term{ display:none; }
+  body.still .closing .merge .result{ opacity:1 !important; transform:none !important; filter:none !important; animation:none !important; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+    .reveal{ opacity:1 !important; transform:none !important; }
+  }
+  /* 静帧模式（用于导出/截图）：关闭入场动画，立即显示全部内容 */
+  body.still *{ transition:none !important; animation:none !important; }
+  body.still .reveal{ opacity:1 !important; transform:none !important; }
+  body.still .tok-split .chip{ opacity:1 !important; transform:none !important; }
+  body.still .tok-src::after{ opacity:0 !important; }
+
+  @media (prefers-reduced-motion: reduce){
+    .tok-split .chip{ animation:none !important; opacity:1 !important; transform:none !important; }
+    .tok-src::after{ animation:none !important; opacity:0 !important; }
+    .closing .merge .term{ display:none !important; }
+    .closing .merge .result{ animation:none !important; opacity:1 !important; transform:none !important; filter:none !important; }
+    .pipe .stp::before{ animation:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <!-- 持久画框 -->
+  <div class="frame">
+    <div class="top">
+      <div class="mark">从聊天机器人 <b>→</b> 数字员工</div>
+      <div class="kicker" id="kicker">Internal Tech Talk</div>
+    </div>
+    <div class="spine" id="spine"></div>
+    <div class="bottom">
+      <div class="foot-l">AI 如何真正进入工作流 · 2026</div>
+      <div class="hint" id="hint">← / → 翻页</div>
+      <div class="foot-r"><span class="cur" id="pgcur">01</span> / <span id="pgtot">23</span></div>
+    </div>
+    <div class="progress" id="progress"></div>
+  </div>
+
+  <!-- 幻灯片容器（由 JS 渲染） -->
+  <div id="slides"></div>
+</div>
+
+<script>
+/* ============================================================
+   主线 15 环（用于左侧脊柱与目录）
+   ============================================================ */
+const CHAIN = [
+  "Token","Prompt","Prompt Eng.","RAG","Embedding","Agentic RAG",
+  "Tool Calling","MCP","Skill","Computer Use","Agent",
+  "Harness Eng.","Workflow","Workspace Agent"
+];
+
+/* ============================================================
+   示意图构建器
+   ============================================================ */
+const FIG = {
+  token: `<div class="fig tokfig">
+      <div class="tok-src">设计一个活动海报</div>
+      <div class="tok-split">
+        <span class="chip" style="animation-delay:0s">设计</span>
+        <span class="tcut"></span>
+        <span class="chip" style="animation-delay:.18s">一个</span>
+        <span class="tcut"></span>
+        <span class="chip" style="animation-delay:.36s">活动</span>
+        <span class="tcut"></span>
+        <span class="chip" style="animation-delay:.54s">海报</span>
+      </div>
+      <div class="fig-cap">一句指令「设计一个活动海报」→ 切成 4 个 token</div></div>`,
+
+  prompt: `<div class="fig frow">
+      <div class="node" style="max-width:240px">你的输入<br><span style="font-weight:400;font-size:16px;color:var(--ink-soft)">问题 · 指令 · 背景 · 示例</span></div>
+      <span class="arr">→</span><div class="node solid">模型</div></div>`,
+
+  promptEng: `<div class="fig fcol">
+      <div class="node ghost sm">"帮我写个总结"</div>
+      <span class="arr" style="transform:rotate(90deg)">→</span>
+      <div class="node acc">角色 + 步骤 + 示例 + 输出格式</div>
+      <div class="fig-cap">同一个模型，提需求的方式决定产出</div></div>`,
+
+  rag: `<div class="fig fcol"><div class="frow">
+      <div class="node sm">问题</div><span class="arr">→</span>
+      <div class="node acc sm">检索<br>知识库</div><span class="arr">→</span>
+      <div class="node ghost sm">相关资料</div><span class="arr">→</span>
+      <div class="node solid sm">带资料作答</div></div>
+      <div class="fig-cap">开卷考试：先翻到对的那页</div></div>`,
+
+  embedding: `<div class="fig fcol" style="gap:22px">
+      <div class="fcol" style="gap:10px">
+        <span style="font-family:var(--f-mono);font-weight:700;font-size:14px;letter-spacing:.2em;color:var(--ink-faint)">产品说</span>
+        <div class="node">「屏幕弹出的警告框」</div>
+      </div>
+      <div class="frow" style="gap:14px;align-items:center">
+        <span class="arr" style="transform:rotate(90deg)">→</span>
+        <span style="font-family:var(--f-mono);font-weight:700;font-size:15px;letter-spacing:.22em;color:var(--accent)">EMBEDDING</span>
+      </div>
+      <div class="fcol" style="gap:12px">
+        <span style="font-family:var(--f-mono);font-weight:700;font-size:14px;letter-spacing:.2em;color:var(--accent)">AI 反馈</span>
+        <div class="frow" style="gap:12px">
+          <div class="node acc sm">ActionSheet 动作面板</div>
+          <div class="node acc sm">Dialog 对话框</div>
+          <div class="node ghost sm">其他</div>
+        </div>
+      </div>
+      <div class="fig-cap">说法不同、意思相近，自动对上专业组件</div></div>`,
+
+  agenticRag: `<div class="fig fcol">
+      <div class="frow"><div class="node sm">想</div><span class="arr">→</span><div class="node acc sm">查</div><span class="arr">→</span><div class="node sm">够了吗？</div></div>
+      <div class="frow" style="margin-top:6px"><span style="font-family:var(--f-mono);color:var(--ink-faint);font-size:15px">否 ↻ 继续追问</span><span style="font-family:var(--f-mono);color:var(--accent);font-size:15px;margin-left:30px">是 → 作答</span></div>
+      <div class="fig-cap">会自己决定查什么、查几轮</div></div>`,
+
+  toolCalling: `<div class="fig fcol"><div class="frow">
+      <div class="node solid">模型</div><span class="arr">→</span>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="node sm">查询数据</div>
+        <div class="node sm">发送邮件</div>
+        <div class="node sm">文档处理</div>
+        <div class="node sm">日程管理</div>
+        <div class="node sm">私有回答</div>
+        <div class="node ghost sm">等等</div></div></div>
+      <div class="fig-cap">示例 · 模型按需调用各类工具，不只会说还会做</div></div>`,
+
+  mcp: `<div class="fig fcol"><div class="hub">
+      <svg viewBox="0 0 480 300">
+        <line x1="240" y1="150" x2="80"  y2="60"/>
+        <line x1="240" y1="150" x2="400" y2="60"/>
+        <line x1="240" y1="150" x2="60"  y2="230"/>
+        <line x1="240" y1="150" x2="420" y2="230"/>
+      </svg>
+      <div class="node core">AI</div>
+      <div class="leaf node sm" style="left:20px;top:32px">文件</div>
+      <div class="leaf node sm" style="right:18px;top:32px;position:absolute">数据库</div>
+      <div class="leaf node sm" style="left:0;bottom:18px;position:absolute">SaaS</div>
+      <div class="leaf node sm" style="right:0;bottom:18px;position:absolute">内部系统</div></div>
+      <div class="fig-cap">USB-C 式通用插座 · 一个接口接万物</div></div>`,
+
+  skill: `<div class="fig fcol"><div class="pkg">
+      <div class="lid">SKILL · 装一次，复用</div>
+      <div class="it"><b>说明</b> 这套本领是做什么的</div>
+      <div class="it"><b>步骤</b> 该怎么一步步做</div>
+      <div class="it"><b>资源</b> 脚本 · 模板 · 参考</div></div>
+      <div class="fig-cap">团队最佳实践，沉淀成 SOP</div></div>`,
+
+  computerUse: `<div class="fig fcol"><div class="screen">
+      <div class="topbar"></div>
+      <div class="win2"></div>
+      <div class="win3"></div>
+      <div class="cursor">⌖</div>
+      <div class="stand"></div></div>
+      <div class="fig-cap">给 AI 一双眼睛和一双手</div></div>`,
+
+  agent: `<div class="fig fcol"><div class="loop">
+      <svg viewBox="0 0 380 300">
+        <path d="M 300 90 A 130 110 0 1 1 80 90" marker-end="url(#ah)"/>
+        <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--accent)" stroke="none"/></marker></defs>
+      </svg>
+      <div class="n node sm" style="left:190px;top:34px">计划</div>
+      <div class="n node sm" style="left:330px;top:150px">行动</div>
+      <div class="n node sm" style="left:190px;top:266px">观察</div>
+      <div class="n node acc sm" style="left:50px;top:150px">反思</div></div>
+      <div class="fig-cap">计划 → 行动 → 观察 → 反思，循环到完成</div></div>`,
+
+  harness: `<div class="fig fcol"><div class="harness">
+      <div class="ringbox"></div><div class="tag">Harness 运行环境</div>
+      <div class="bits">
+        <span class="bit" style="top:-12px;right:40px">权限</span>
+        <span class="bit" style="bottom:-12px;left:60px">沙箱</span>
+        <span class="bit" style="top:50%;left:-30px">工具</span>
+        <span class="bit" style="top:50%;right:-30px">记忆</span>
+        <span class="bit" style="bottom:-12px;right:50px">错误恢复</span></div>
+      <div class="node solid" style="font-size:28px;padding:30px 44px">模型</div></div>
+      <div class="fig-cap">给「员工」配好工位、权限与规章</div></div>`,
+
+  workflow: `<div class="fig fcol"><div class="pipe">
+      <div class="stp"><span class="lbl">输入</span><span class="trm">Prompt<br>Engineering</span></div>
+      <div class="stp"><span class="lbl">记忆</span><span class="trm">Embedding<br>&amp; RAG</span></div>
+      <div class="stp"><span class="lbl">思考</span><span class="trm">Agentic<br>RAG</span></div>
+      <div class="stp"><span class="lbl">生产</span><span class="trm">Skill</span></div>
+      <div class="stp off"><span class="lbl">管控</span><span class="trm">Harness<span class="soon">尚未达成</span></span></div></div>
+      <div class="fig-cap">输入 → 记忆 → 思考 → 生产 → 管控，流式贯通（管控暂置灰）</div></div>`,
+
+  workspace: `<div class="fig fcol"><div class="conv">
+      <svg viewBox="0 0 480 300">
+        <line x1="40" y1="40" x2="240" y2="150"/><line x1="40" y1="150" x2="240" y2="150"/>
+        <line x1="40" y1="260" x2="240" y2="150"/><line x1="200" y1="30" x2="240" y2="150"/>
+        <line x1="200" y1="270" x2="240" y2="150"/>
+      </svg>
+      <div class="node seat">数字员工<br><span style="font-weight:400;font-size:15px;opacity:.85">Workspace Agent</span></div></div>
+      <div class="fig-cap">前面所有能力，汇聚成一位「同事」</div></div>`
+};
+
+/* ============================================================
+   幻灯片数据
+   ============================================================ */
+const SLIDES = [
+  /* 0 封面 */
+  { type:"cover" },
+
+  /* 1 主线总览 / 目录 */
+  { type:"map" },
+
+  /* 2 分隔：一、语言 */
+  { type:"divider", roman:"I", en:"Language", zh:"先学会，怎么开口",
+    desc:"在 AI 能「做事」之前，要先解决「怎么沟通」——它如何读懂我们，我们又如何把话说对。",
+    steps:["Token","Prompt","Prompt Engineering"] },
+
+  { type:"concept", step:1, idx:"01 / 14", latin:"Token", zh:"词元", sec:"语言 · Language",
+    lead:`大模型不是按「字」读文本，而是把它切成一块块 <span class="hl">token（词元）</span>，再逐个预测下一个 token。`,
+    fig:"token", tool:"/",
+    notes:{ "痛点":"「能记多少、要花多少钱」全凭感觉，预算和上下文常常失控。",
+            "解法":"把文本切成可计量的 token，成本、速度、记忆长度都有统一刻度。",
+            "成果":"工程与采购能精准估算用量，少踩「超长被截断」的坑，少返工。" } },
+
+  { type:"concept", step:2, idx:"02 / 14", latin:"Prompt", zh:"提示词", sec:"语言 · Language",
+    lead:`你发给模型的<span class="hl">全部输入</span>——问题、指令、背景、示例，统称 prompt。`,
+    media:{ kind:"img", src:"media/prompt.png", tag:"示例", cap:"Prompt 实例" }, tool:"/",
+    notes:{ "痛点":"同一个需求，不同人问出来的结果忽好忽坏，无法复现。",
+            "解法":"把问题、指令、背景、示例规范成一段清晰的输入。",
+            "成果":"每个人都能稳定拿到可用回答，跨团队沟通成本明显下降。" } },
+
+  { type:"concept", step:3, idx:"03 / 14", latin:"Prompt Engineering", zh:"提示词工程", sec:"语言 · Language", small:true,
+    lead:`系统地设计 prompt 的方法：<span class="hl">明确角色、给出步骤、提供示例、约束格式</span>。`,
+    media:{ kind:"img", src:"media/prompt-eng.png", tag:"示例", cap:"Prompt Engineering" },
+    tool:"GPT Image 2 · Nano Banana · Seedream · Midjourney · Prompt 风格预设的网站",
+    notes:{ "痛点":"模型答非所问、格式乱，要反复来回返工。",
+            "解法":"用角色设定、步骤拆解、示例与格式约束，系统化地提问。",
+            "成果":"一次到位率大幅提升，普通同事也能产出「老手级」结果。" } },
+
+  /* 6 分隔：二、知识 */
+  { type:"divider", roman:"II", en:"Knowledge", zh:"给它，我们的知识",
+    desc:"通用模型不知道你公司的私有信息，也会「一本正经地胡说」。这一幕，让它学会「先查资料再回答」。",
+    steps:["RAG","Embedding","Agentic RAG"] },
+
+  { type:"concept", step:4, idx:"04 / 14", latin:"RAG", zh:"检索增强生成", sec:"知识 · Knowledge",
+    lead:`回答前先去知识库里<span class="hl">检索相关内容</span>，再带着资料生成答案。`,
+    media:{ kind:"img", src:"media/rag.png", tag:"示例", cap:"RAG 检索问答" },
+    tool:"ima 知识库 · Obsidian · Eagle · MD 文件管理工具…",
+    notes:{ "痛点":"通用模型不懂公司私有知识，还会一本正经地编造。",
+            "解法":"回答前先检索内部文档，带着真实资料作答。",
+            "成果":"答案有据可查、可溯源，客服与知识查询效率成倍提升。" } },
+
+  { type:"concept", step:5, idx:"05 / 14", latin:"Embedding", zh:"向量嵌入", sec:"知识 · Knowledge",
+    lead:`把文字转成一串数字（向量），<span class="hl">意思相近的，向量距离也近</span>。`,
+    fig:"embedding",
+    tool:"Design Token 2.0 · Chroma 数据库 · Embedding 接口 · 找个大模型喂进去",
+    notes:{ "痛点":"传统关键词搜索，换个说法就搜不到想要的内容。",
+            "解法":"把语义变成向量，按「意思相近」而非「字面相同」来匹配。",
+            "成果":"搜索与问答命中率大幅提高，找资料更快更准，沟通成本降低。" } },
+
+  { type:"concept", step:6, idx:"06 / 14", latin:"Agentic RAG", zh:"自主检索", sec:"知识 · Knowledge", small:true,
+    lead:`不再「查一次答一次」，而是<span class="hl">让模型自己决定</span>要不要查、查什么、查几轮。`,
+    media:{ kind:"video", src:"media/agentic-rag.mp4", tag:"实录", cap:"Agentic RAG" },
+    tool:"Claude · Hermes · GitHub 上的 RAG Agent · 自动整理去重结构化 · 封装 Skill · 交叉 review",
+    notes:{ "痛点":"一次检索答不全复杂问题，要么遗漏、要么糊弄过去。",
+            "解法":"让模型自己决定查什么、查几轮、不够再补查。",
+            "成果":"复杂调研类问题的完整度与准确度明显提升，省去人工多次追问。" } },
+
+  /* 分隔：三、行动 */
+  { type:"divider", roman:"III", en:"Action", zh:"让它，真的动手",
+    desc:"会说还不够。这一幕，AI 学会调用工具、连接系统——从「会说」迈向「会做」。",
+    steps:["Tool Calling","MCP"] },
+
+  { type:"concept", step:7, idx:"07 / 14", latin:"Tool Calling", zh:"工具调用", sec:"行动 · Action", small:true,
+    lead:`模型能按格式<span class="hl">请求调用一个函数 / 接口</span>，由系统执行并把结果交还给它。`,
+    fig:"toolCalling", tool:"/",
+    notes:{ "痛点":"AI 只会给建议，真正的活还得人去一步步操作。",
+            "解法":"让模型按格式调用函数 / 接口，由系统执行并回传结果。",
+            "成果":"查数据、发通知、跑流程可一句话触发，大幅减少手工操作。" } },
+
+  { type:"concept", step:8, idx:"08 / 14", latin:"MCP", zh:"模型上下文协议", sec:"行动 · Action",
+    lead:`一个开放标准，让模型用<span class="hl">统一方式连接</span>各种工具与数据源。`,
+    fig:"mcp",
+    tool:"Figma · 腾讯文档 · 飞书文档 · 微信 · Telegram…",
+    notes:{ "痛点":"每接一个内部系统都要单独开发，集成成本高、难复用。",
+            "解法":"用统一协议（像 USB-C）把工具和数据源接入模型。",
+            "成果":"接入周期从「周」缩到「天」，一次接好处处复用，研发省力。" } },
+
+  /* MCP 案例：结合前面能力 + MCP 可实现 */
+  { type:"case", step:8, kicker:"Case · Text to UI", eyebrow:"案例 · 前面能力 + MCP",
+    title:"Text to UI", sub:"把前面所有能力接上 MCP——一句话，生成可用的界面。",
+    items:[ { kind:"video", src:"media/mcp-text-to-ui.mp4", tag:"DEMO", cap:"text-to-UI · 约车 v1.0" } ] },
+
+  { type:"case", step:8, kicker:"Case · Text to Image", eyebrow:"案例 · 前面能力 + MCP",
+    title:"Text to Image", sub:"同一套能力接上 MCP——一句话，生成想要的图像。",
+    items:[ { kind:"img", src:"media/text-to-image.png", tag:"示例", cap:"Text to Image" } ] },
+
+  /* 分隔：四、能力与自主 */
+  { type:"divider", roman:"IV", en:"Autonomy", zh:"于是，它成了「员工」",
+    desc:"能力被打包、能像人一样操作电脑、能自己规划与反思，还有可靠的运行环境——AI 开始像一名真正的员工。",
+    steps:["Skill","Computer Use","Agent","Harness Engineering"] },
+
+  { type:"concept", step:9, idx:"09 / 14", latin:"Skill", zh:"技能", sec:"自主 · Autonomy",
+    lead:`把可复用的做事方法（说明＋步骤＋资源）<span class="hl">打包，按需加载</span>照着做。`,
+    fig:"skill",
+    tool:"Design Review 0.4 · Figma to miniprogram…",
+    notes:{ "痛点":"好的做法每次都要重新教一遍，经验留不住、难复制。",
+            "解法":"把方法打包成可复用的技能，需要时按需加载照做。",
+            "成果":"团队最佳实践一次沉淀、全员复用，新人也能稳定产出。" } },
+
+  /* Skill 案例：自动化 */
+  { type:"case", step:9, kicker:"Case · Automation", eyebrow:"案例 · Skill 实现自动化",
+    title:"Automation", sub:"把最佳实践沉淀成 Skill，让重复工作自动跑起来。", nocap:true,
+    items:[ { kind:"video", src:"media/skill-review.mp4" },
+            { kind:"img",   src:"media/skill-delivery.png" } ] },
+
+  { type:"concept", step:10, idx:"10 / 14", latin:"Computer Use", zh:"计算机操作", sec:"自主 · Autonomy", small:true,
+    lead:`让模型像人一样<span class="hl">看屏幕、移动鼠标、点击、输入</span>。`,
+    media:{ kind:"video", src:"media/computer-use.mp4", tag:"实录", cap:"AI Code · 司机端" },
+    tool:"Claude · Hermes → Claude",
+    notes:{ "痛点":"很多老系统没有 API，自动化做不进去、只能纯人工。",
+            "解法":"让 AI 像人一样看屏幕、点鼠标、敲键盘，直接操作软件。",
+            "成果":"无接口系统也能自动化，重复点击类工作被接管。" } },
+
+  { type:"concept", step:11, idx:"11 / 14", latin:"Agent", zh:"智能体", sec:"自主 · Autonomy",
+    lead:`能自己<span class="hl">规划 → 执行 → 观察 → 修正</span>，循环到任务完成的 AI 系统。`,
+    media:{ kind:"video", src:"media/agent.mp4", tag:"实录", cap:"Agent" },
+    tool:"IDE 工具 · OpenClaw · Hermes…",
+    notes:{ "痛点":"交代一件多步骤的事，AI 答一句就停，还得人盯着喂指令。",
+            "解法":"让它自己规划 → 执行 → 观察 → 修正，循环到完成。",
+            "成果":"交付的是「目标」而非「步骤」，把人从流程编排里解放出来。" } },
+
+  { type:"concept", step:12, idx:"12 / 14", latin:"Harness Engineering", zh:"运行环境工程", sec:"自主 · Autonomy", small:true,
+    lead:`为 Agent 搭可靠运行的「工位」：<span class="hl">工具、权限、沙箱、记忆、错误恢复</span>。`,
+    fig:"harness",
+    tool:"Agent = Model + Harness（暂无研究）",
+    notes:{ "痛点":"模型 demo 很惊艳，一上生产就不稳、出错没人兜底。",
+            "解法":"为 Agent 搭好工具、权限、沙箱、记忆与错误恢复的运行环境。",
+            "成果":"Agent 从「能演示」变成「能上线」，稳定性与可控性达标。" } },
+
+  /* 分隔：五、进入工作流 */
+  { type:"divider", roman:"V", en:"Workflow", zh:"最终，进入工作流",
+    desc:"把能力编排成稳定、可重复的流程，让 AI 长期驻留在你的工作环境里——成为名副其实的「数字员工」。",
+    steps:["Workflow","Workspace Agent"] },
+
+  { type:"concept", step:13, idx:"13 / 14", latin:"Workflow", zh:"工作流", sec:"工作流 · Workflow",
+    lead:`把多步骤 / 多 Agent 按确定流程编排，让结果<span class="hl">稳定、可重复、可监控</span>。`,
+    fig:"workflow", tool:"/",
+    notes:{ "痛点":"纯自由 Agent 灵活但飘，结果时好时坏，不敢放进业务。",
+            "解法":"把步骤 / 多个 Agent 按确定流程编排，可重复、可监控。",
+            "成果":"把「偶尔惊艳」变成「每次靠谱」，真正进入生产交付。" } },
+
+  { type:"concept", step:14, idx:"14 / 14", latin:"Workspace Agent", zh:"数字员工", sec:"工作流 · Workflow", small:true,
+    lead:`长期驻留你的工作环境、有上下文、跨工具协作、持续承担职责的 AI——<span class="hl">即「数字员工」</span>。`,
+    fig:"workspace", tool:"/",
+    notes:{ "痛点":"AI 还是个「你要主动去用」的工具，融不进日常工作。",
+            "解法":"让有上下文、能跨工具协作的 AI 长期驻留在工作环境里。",
+            "成果":"AI 成为团队里的「数字员工」，持续分担职责、放大每个人的产能。" } },
+
+  /* 收尾 */
+  { type:"closing" }
+];
+
+/* ============================================================
+   渲染
+   ============================================================ */
+function spineHTML(){
+  return CHAIN.map((name,i)=>`<div class="tick" data-i="${i+1}"><span class="dot"></span><span class="n">${String(i+1).padStart(2,'0')}</span></div>`).join("");
+}
+
+function renderCover(){
+  return `<section class="slide cover" data-kicker="Internal Tech Talk">
+    <div class="eyebrow reveal" style="--i:0">技术分享 · 全员</div>
+    <h1 class="big reveal" style="--i:1">从聊天机器人<br>到<span class="em">数字员工</span></h1>
+    <p class="sub reveal" style="--i:2">AI 如何真正进入工作流</p>
+    <div class="chain reveal" style="--i:3">
+      <div class="line"><b>Token</b> → Prompt → RAG → Tool Calling → MCP → Agent → <b>Workspace Agent</b></div>
+      <div class="meta">14 个概念 · 一条主线</div>
+    </div>
+  </section>`;
+}
+
+function renderMap(){
+  const acts = [
+    { h:"I · 语言 Language", items:[[1,"Token","词元"],[2,"Prompt","提示词"],[3,"Prompt Engineering","提示词工程"]] },
+    { h:"II · 知识 Knowledge", items:[[4,"RAG","检索增强生成"],[5,"Embedding","向量嵌入"],[6,"Agentic RAG","自主检索"]] },
+    { h:"III · 行动 Action", items:[[7,"Tool Calling","工具调用"],[8,"MCP","模型上下文协议"]] },
+    { h:"IV · 自主 Autonomy", items:[[9,"Skill","技能"],[10,"Computer Use","计算机操作"],[11,"Agent","智能体"],[12,"Harness Eng.","运行环境工程"]] },
+    { h:"V · 工作流 Workflow", items:[[13,"Workflow","工作流"],[14,"Workspace Agent","数字员工"]] },
+  ];
+  // 排成三列
+  const cols = [[acts[0],acts[1]],[acts[2],acts[3]],[acts[4]]];
+  const colHTML = cols.map(group=>`<div class="col">${group.map(a=>`
+      <div class="act-h">${a.h}</div>
+      ${a.items.map(it=>`<div class="item"><span class="num">${String(it[0]).padStart(2,'0')}</span><span class="en2">${it[1]}</span><span class="zh2">${it[2]}</span></div>`).join("")}
+    `).join("")}</div>`).join("");
+  return `<section class="slide map" data-kicker="The Through-Line">
+    <div class="head reveal" style="--i:0"><div class="zh">核心主线</div><div class="en">The Through-Line</div></div>
+    <div class="grid reveal" style="--i:1">${colHTML}</div>
+  </section>`;
+}
+
+function renderDivider(s){
+  const inSet = new Set(s.steps);
+  // 计算这一幕覆盖的步号
+  const stepNums = CHAIN.map((n,i)=>i+1).filter(i=>{
+    // 通过名称匹配（宽松）
+    return s.steps.some(st=>CHAIN[i-1].toLowerCase().startsWith(st.toLowerCase().slice(0,4)));
+  });
+  return `<section class="slide divider has-spine" data-kicker="${s.en}" data-steps="${stepNums.join(',')}">
+    <div class="roman reveal" style="--i:0">${s.roman}</div>
+    <div class="d-en reveal" style="--i:1">${s.en}</div>
+    <div class="d-zh reveal" style="--i:2">${s.zh}</div>
+    <div class="d-desc reveal" style="--i:3">${s.desc}</div>
+    <div class="d-steps reveal" style="--i:4">${s.steps.map(x=>`<span class="k">${x}</span>`).join("")}</div>
+  </section>`;
+}
+
+function plateHTML(m){
+  const el = m.kind === "video"
+    ? `<video class="pm" src="${m.src}" autoplay loop muted playsinline preload="metadata"></video>`
+    : `<img class="pm" src="${m.src}" alt="">`;
+  return `<figure class="plate">
+      <div class="pbox">${el}</div>
+      <figcaption class="pcap"><span class="ptag">${m.tag||'实例'}</span><span class="pttl">${m.cap}</span></figcaption>
+    </figure>`;
+}
+
+function figureHTML(s){
+  if(s.media){
+    const arr = Array.isArray(s.media) ? s.media : [s.media];
+    return `<div class="plates ${arr.length>1?'multi':'single'}">${arr.map(plateHTML).join("")}</div>`;
+  }
+  return FIG[s.fig] || '';
+}
+
+function renderConcept(s){
+  const notesHTML = Object.entries(s.notes).map(([k,v],i)=>`
+    <div class="row reveal" style="--i:${4+i}"><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  const tool = (s.tool && s.tool.trim()) ? s.tool : "/";
+  const toolNone = (tool === "/");
+  return `<section class="slide concept has-spine" data-kicker="${s.sec}" data-steps="${s.step}">
+    <div class="c-head">
+      <div class="idx reveal" style="--i:0">${s.idx}</div>
+      <div class="latin ${s.small?'sm':''} reveal" style="--i:1">${s.latin}</div>
+      <div class="zh reveal" style="--i:2">${s.zh}</div>
+      <p class="lead reveal" style="--i:3">${s.lead}</p>
+    </div>
+    <div class="figure reveal" style="--i:3">${figureHTML(s)}</div>
+    <div class="tool reveal" style="--i:4">
+      <div class="tool-h">TOOL</div>
+      <div class="tool-list ${toolNone?'none':''}">${tool}</div>
+    </div>
+    <dl class="notes">${notesHTML}</dl>
+  </section>`;
+}
+
+function renderCase(s){
+  const multi = s.items.length>1;
+  const platesHTML = s.items.map(it=>{
+    if(it.kind){
+      if(s.nocap){
+        const el = it.kind==="video"
+          ? `<video class="pm" src="${it.src}" autoplay loop muted playsinline preload="metadata"></video>`
+          : `<img class="pm" src="${it.src}" alt="">`;
+        return `<figure class="plate"><div class="pbox">${el}</div></figure>`;
+      }
+      return plateHTML(it);
+    }
+    return `
+    <figure class="plate">
+      <div class="case-empty">
+        <span class="soon-ic">▤</span>
+        <span class="soon-tx">${it.placeholder||'图片 / 视频 即将上线'}</span>
+      </div>
+      <figcaption class="pcap"><span class="ptag">${it.tag||'CASE'}</span><span class="pttl">${it.cap}</span></figcaption>
+    </figure>`;
+  }).join("");
+  return `<section class="slide case has-spine" data-kicker="${s.kicker}" data-steps="${s.step}">
+    <div class="case-head reveal" style="--i:0">
+      <div class="ck">${s.eyebrow}</div>
+      <h2 class="case-title">${s.title}</h2>
+      <p class="case-sub">${s.sub}</p>
+    </div>
+    <div class="case-stage reveal" style="--i:1">
+      <div class="plates ${multi?'multi':'single'}">${platesHTML}</div>
+    </div>
+  </section>`;
+}
+
+function renderClosing(){
+  // 全部 14 个词汇，自四周聚拢，凝成「数字员工」（缩放到右上区域的小图框）
+  const terms = [
+    ["Token",-560,-170],["Prompt",-330,-235],["Prompt Eng.",-605,15],["RAG",-385,160],
+    ["Embedding",-95,-245],["Agentic RAG",-150,235],["Tool Calling",-560,205],["MCP",120,-240],
+    ["Skill",185,235],["Computer Use",560,-170],["Agent",380,-240],["Harness Eng.",610,20],
+    ["Workflow",405,165],["Workspace Agent",560,205]
+  ];
+  const SX = 0.58, SY = 0.72;
+  const termHTML = terms.map((t,i)=>
+    `<span class="term" style="--x:${Math.round(t[1]*SX)}px;--y:${Math.round(t[2]*SY)}px;--d:${((i*0.05)%0.5).toFixed(2)}s">${t[0]}</span>`
+  ).join("");
+  return `<section class="slide closing" data-kicker="Takeaways">
+    <div class="c-top reveal" style="--i:0">
+      <div class="c-copy">
+        <div class="ce">回到主线 · 十四个词，汇成一个</div>
+      </div>
+      <div class="merge">
+        <div class="terms">${termHTML}</div>
+        <div class="result">数字<span class="em">员工</span><span class="rsub">Workspace Agent</span></div>
+      </div>
+    </div>
+    <div class="takes reveal" style="--i:1">
+      <div class="take"><div class="tn">01</div><div class="tt">概念是层层搭建的</div><div class="td">从 Token 到数字员工，后一个都站在前一个的肩膀上，不是并列名词。</div></div>
+      <div class="take"><div class="tn">02</div><div class="tt">重点从「模型」转向「环境」</div><div class="td">真正难的不是更聪明的模型，而是给它搭好工具、记忆与可靠的运行环境。</div></div>
+      <div class="take"><div class="tn">03</div><div class="tt">每个岗位都会被重塑</div><div class="td">AI 从「你去用的工具」，变成「在你身边一起干活的同事」。</div></div>
+    </div>
+  </section>`;
+}
+
+function render(){
+  const root = document.getElementById("slides");
+  root.innerHTML = SLIDES.map(s=>{
+    switch(s.type){
+      case "cover":    return renderCover();
+      case "map":      return renderMap();
+      case "divider":  return renderDivider(s);
+      case "concept":  return renderConcept(s);
+      case "case":     return renderCase(s);
+      case "closing":  return renderClosing();
+    }
+  }).join("");
+  document.getElementById("spine").innerHTML = spineHTML();
+}
+
+/* ============================================================
+   导航 + 舞台缩放
+   ============================================================ */
+let idx = 0, slides = [];
+const stage = document.getElementById("stage");
+const spine = document.getElementById("spine");
+const kicker = document.getElementById("kicker");
+const pgcur = document.getElementById("pgcur");
+const pgtot = document.getElementById("pgtot");
+const progress = document.getElementById("progress");
+const hint = document.getElementById("hint");
+
+function fit(){
+  const s = Math.min(window.innerWidth/1920, window.innerHeight/1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+
+function updateSpine(slide){
+  const steps = (slide.dataset.steps||"").split(",").filter(Boolean).map(Number);
+  const showSpine = slide.classList.contains("has-spine");
+  spine.classList.toggle("show", showSpine);
+  [...spine.children].forEach(t=>{
+    const i = Number(t.dataset.i);
+    t.classList.toggle("on", steps.includes(i));
+    // 概念页：单一当前；分隔页：高亮整幕
+    t.classList.toggle("cur", steps.length===1 && steps[0]===i);
+  });
+}
+
+function show(n){
+  idx = Math.max(0, Math.min(SLIDES.length-1, n));
+  slides.forEach((el,i)=> el.classList.toggle("active", i===idx));
+  const cur = slides[idx];
+  kicker.textContent = cur.dataset.kicker || "Internal Tech Talk";
+  pgcur.textContent = String(idx+1).padStart(2,'0');
+  progress.style.width = ((idx)/(SLIDES.length-1)*100) + "%";
+  updateSpine(cur);
+  // 重置逐项揭示的延迟
+  cur.querySelectorAll(".reveal").forEach(el=>{
+    const i = parseFloat(getComputedStyle(el).getPropertyValue("--i"))||0;
+    el.style.transitionDelay = (i*0.075)+"s";
+  });
+}
+
+function next(){ if(idx<SLIDES.length-1){ show(idx+1); fadeHint(); } }
+function prev(){ if(idx>0){ show(idx-1); fadeHint(); } }
+let hintGone=false;
+function fadeHint(){ if(!hintGone){ hint.style.opacity=0; hintGone=true; } }
+
+document.addEventListener("keydown", e=>{
+  if(["ArrowRight","ArrowDown"," ","PageDown","Enter"].includes(e.key)){ e.preventDefault(); next(); }
+  else if(["ArrowLeft","ArrowUp","PageUp","Backspace"].includes(e.key)){ e.preventDefault(); prev(); }
+  else if(e.key==="Home"){ show(0); }
+  else if(e.key==="End"){ show(SLIDES.length-1); }
+});
+
+// 点击：右半翻页 / 左半回退（点击媒体图版时不翻页）
+stage.addEventListener("click", e=>{
+  if(e.target.closest(".plate")) return;
+  const x = e.clientX - stage.getBoundingClientRect().left;
+  if(x > stage.getBoundingClientRect().width*0.5) next(); else prev();
+});
+
+window.addEventListener("resize", fit);
+
+// 初始化
+render();
+slides = [...document.querySelectorAll(".slide")];
+pgtot.textContent = String(SLIDES.length).padStart(2,'0');
+fit();
+// 支持深链与静帧：?s=页码  &still=1（导出/截图用）
+const params = new URLSearchParams(location.search);
+if(params.has("still")){ document.body.classList.add("still"); hint.style.opacity = 0; }
+const startN = parseInt(params.get("s")||"1", 10);
+show(Number.isFinite(startN) ? startN-1 : 0);
+</script>
+</body>
+</html>
